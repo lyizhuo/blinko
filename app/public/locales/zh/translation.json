@@ -485,6 +485,8 @@
   "use-blinko-hub": "使用 Blinko Hub",
   "full-screen": "全屏",
   "exit-fullscreen": "退出全屏",
+  "focus-mode": "专注模式",
+  "exit-focus-mode": "退出专注模式",
   "no-note-associated": "没有笔记关联",
   "insert-context": "插入到正文",
   "follow": "关注",

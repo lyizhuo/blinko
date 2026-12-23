@@ -293,6 +293,8 @@
   "exclude-tag-from-embedding-desc": "选择一个标记，将其相关笔记排除在人工智能嵌入向量生成之外",
   "exclude-tag-from-embedding-tip": "带有此标记的笔记将被排除在人工智能嵌入处理之外",
   "exit-fullscreen": "退出全螢幕",
+  "focus-mode": "專注模式",
+  "exit-focus-mode": "退出專注模式",
   "expired": "已過期",
   "expired-days": "過期{{count}}天",
   "expired-hours": "過期{{count}}小時",

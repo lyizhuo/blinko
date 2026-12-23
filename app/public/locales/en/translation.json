@@ -491,6 +491,8 @@
   "use-blinko-hub": "Use Blinko Hub",
   "full-screen": "Full Screen",
   "exit-fullscreen": "Exit Fullscreen",
+  "focus-mode": "Focus Mode",
+  "exit-focus-mode": "Exit Focus Mode",
   "no-note-associated": "No note associated",
   "insert-context": "Insert to context",
   "follow": "Follow",
