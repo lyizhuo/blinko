@@ -36,3 +36,9 @@ server/public
 tools/send_apk_config.json
 app/src-tauri/gen/android/app/tauri.properties
 local.properties
+# Flatpak build artifacts
+flatpak/blinko.deb
+flatpak-build/
+flatpak-repo/
+.flatpak-builder/
+*.flatpak
