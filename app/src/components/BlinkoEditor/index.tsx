@@ -15,10 +15,11 @@ type IProps = {
   isInDialog?: boolean,
   withoutOutline?: boolean,
   initialData?: { file?: File, text?: string },
-  showTopToolbar?: boolean
+  showTopToolbar?: boolean,
+  allowFocusMode?: boolean
 }
 
-export const BlinkoEditor = observer(({ mode, onSended, onHeightChange, isInDialog, withoutOutline, initialData, showTopToolbar = false }: IProps) => {
+export const BlinkoEditor = observer(({ mode, onSended, onHeightChange, isInDialog, withoutOutline, initialData, showTopToolbar = false, allowFocusMode = false }: IProps) => {
   const isCreateMode = mode == 'create'
   const blinko = RootStore.Get(BlinkoStore)
   const editorRef = useRef<any>(null)
@@ -132,6 +133,7 @@ export const BlinkoEditor = observer(({ mode, onSended, onHeightChange, isInDial
       withoutOutline={withoutOutline}
       initialData={initialData}
       showTopToolbar={showTopToolbar}
+      allowFocusMode={allowFocusMode}
       onHeightChange={() => {
         onHeightChange?.(editorRef.current?.clientHeight ?? 75)
         if (editorRef.current) {

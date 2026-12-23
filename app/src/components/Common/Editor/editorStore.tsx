@@ -55,6 +55,7 @@ export class EditorStore {
   isShowSearch: boolean = false
   onSend!: (args: OnSendContentType) => Promise<any>
   isFullscreen: boolean = false;
+  isCentered: boolean = false;
   noteType!: NoteType;
   currentTagLabel: string = ''
   metadata: any = {};
@@ -381,6 +382,7 @@ export class EditorStore {
         metadata: this.metadata
       });
       this.clearEditor();
+      this.isCentered = false;
       RootStore.Get(AiStore).isWriting = false;
       eventBus.emit('editor:setFullScreen', false);
     } catch (error) {

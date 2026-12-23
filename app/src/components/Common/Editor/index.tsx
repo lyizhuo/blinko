@@ -1,7 +1,7 @@
 import "vditor/dist/index.css";
 import '@/styles/vditor.css';
 import { RootStore } from '@/store';
-import React, { ReactElement, useState, useEffect } from 'react';
+import React, { ReactElement, useState, useEffect, useRef } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { observer, useLocalObservable } from 'mobx-react-lite';
 import { createPortal } from 'react-dom';
@@ -27,6 +27,7 @@ import {
 import { EditorStore } from "./editorStore";
 import { AIWriteButton } from "./Toolbar/AIWriteButton";
 import { FullScreenButton } from "./Toolbar/FullScreenButton";
+import { FocusModeButton } from "./Toolbar/FocusModeButton";
 import { eventBus } from "@/lib/event";
 import { PluginApiStore } from "@/store/plugin/pluginApiStore";
 import { PluginRender } from '@/store/plugin/pluginRender';
@@ -47,17 +48,72 @@ type IProps = {
   hiddenToolbar?: boolean,
   withoutOutline?: boolean,
   initialData?: { file?: File, text?: string },
-  showTopToolbar?: boolean
+  showTopToolbar?: boolean,
+  allowFocusMode?: boolean
 }
 
-const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles, originReference = [], mode, onHeightChange, hiddenToolbar = false, withoutOutline = false, initialData, showTopToolbar = false }: IProps) => {
+const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles, originReference = [], mode, onHeightChange, hiddenToolbar = false, withoutOutline = false, initialData, showTopToolbar = false, allowFocusMode = false }: IProps) => {
   const cardRef = React.useRef(null)
+  const backdropRef = useRef<HTMLDivElement>(null);
   const isPc = useMediaQuery('(min-width: 768px)')
   const store = useLocalObservable(() => new EditorStore())
   const pluginApi = RootStore.Get(PluginApiStore)
   const blinko = RootStore.Get(BlinkoStore)
   const { t } = useTranslation()
   const [openPopover, setOpenPopover] = useState<string | null>(null);
+  const isCenteredSurface = store.isCentered && !store.isFullscreen;
+
+  const setFocusMode = (enabled: boolean) => {
+    if (store.isCentered === enabled) return;
+    store.isCentered = enabled;
+    requestAnimationFrame(() => {
+      if (!enabled) {
+        onHeightChange?.();
+      }
+      store.vditor?.focus();
+    });
+  };
+
+  const handleFocusModeToggle = () => {
+    if (store.isCentered) {
+      setFocusMode(false);
+      return;
+    }
+    if (store.isFullscreen) {
+      eventBus.emit('editor:setFullScreen', false);
+    }
+    setFocusMode(true);
+  };
+
+  useEffect(() => {
+    if (store.isCentered && (!allowFocusMode || !isPc)) {
+      setFocusMode(false);
+    }
+  }, [allowFocusMode, isPc, store.isCentered]);
+
+  useEffect(() => {
+    if (!isCenteredSurface) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (document.querySelector('.modal-content, [role="dialog"]')) return;
+      setFocusMode(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isCenteredSurface]);
+
+  useEffect(() => {
+    if (!isCenteredSurface) return;
+    const backdrop = backdropRef.current;
+    if (!backdrop) return;
+    const preventScroll = (event: Event) => event.preventDefault();
+    backdrop.addEventListener('wheel', preventScroll, { passive: false });
+    backdrop.addEventListener('touchmove', preventScroll, { passive: false });
+    return () => {
+      backdrop.removeEventListener('wheel', preventScroll);
+      backdrop.removeEventListener('touchmove', preventScroll);
+    };
+  }, [isCenteredSurface]);
 
   useEffect(() => {
     const handleClosePopover = (name: string) => {
@@ -128,6 +184,9 @@ const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles
   const renderRightToolbar = () => (
     <div className='flex items-center gap-1 ml-auto'>
       {store.showIsEditText && <div className="text-red-500 text-xs mr-2">{t('edited')}</div>}
+      {allowFocusMode && isPc && !showTopToolbar && (
+        <FocusModeButton isFocusMode={store.isCentered} onClick={handleFocusModeToggle} />
+      )}
       {isPc && !showTopToolbar && <FullScreenButton isFullscreen={store.isFullscreen} onClick={handleFullScreenToggle} />}
       <ViewModeButton viewMode={store.viewMode} />
       <SendButton store={store} isSendLoading={isSendLoading} />
@@ -203,6 +262,14 @@ const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles
     eventBus.emit('editor:setFullScreen', !store.isFullscreen);
   };
 
+  const cardStyle: React.CSSProperties & { '--editor-min-height'?: string } = {
+    ...(isCenteredSurface ? { '--editor-min-height': '50vh' } : {}),
+    ...(store.isFullscreen ? {
+      paddingTop: 'var(--safe-area-inset-top, 0px)',
+      paddingBottom: 'var(--safe-area-inset-bottom, 0px)'
+    } : {})
+  };
+
   return (
     <>
       {/* Top toolbar portal */}
@@ -214,16 +281,25 @@ const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles
         topToolbarElement
       )}
       
-      <div {...getRootProps()} className={`${isDragAccept ? 'border-2 border-green-500 border-dashed' : ''} ${showTopToolbar ? 'h-full flex flex-col' : ''}`}>
+      {isCenteredSurface && (
+        <div
+          ref={backdropRef}
+          aria-hidden="true"
+          className="fixed inset-0 z-[1998] bg-black/50 backdrop-blur-sm"
+          onClick={() => setFocusMode(false)}
+        />
+      )}
+      <div
+        {...getRootProps()}
+        className={`${isDragAccept && !isCenteredSurface ? 'border-2 border-green-500 border-dashed' : ''} ${showTopToolbar ? 'h-full flex flex-col' : ''} ${isCenteredSurface ? 'fixed inset-0 z-[1999] flex flex-col items-center overflow-y-auto overscroll-contain p-4 md:p-8 pointer-events-none' : ''}`}
+      >
       <Card
         shadow='none'
         className={`${showTopToolbar ? 'h-full flex flex-col flex-1 min-h-0' : 'p-2'} relative ${withoutOutline ? '' : 'border-2 border-border'} !transition-all ${showTopToolbar ? 'overflow-hidden' : 'overflow-visible'} 
+        ${isCenteredSurface ? 'pointer-events-auto my-auto w-full max-w-5xl bg-background' : ''}
         ${store.isFullscreen ? 'fixed inset-0 z-[9999] m-0 rounded-none border-none bg-background' : ''}`}
         // Fullscreen mode covers the window, so its toolbar has to clear the status bar.
-        style={store.isFullscreen ? {
-          paddingTop: 'var(--safe-area-inset-top, 0px)',
-          paddingBottom: 'var(--safe-area-inset-bottom, 0px)'
-        } : undefined}
+        style={cardStyle}
         ref={el => {
           if (el) {
             //@ts-ignore
